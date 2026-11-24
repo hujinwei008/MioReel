@@ -35,15 +35,39 @@ public sealed class GatewayDramaCatalogService : IDramaCatalogService
         _settings = settings;
     }
 
+    private static readonly RankingBoardItem[] FallbackRankingBoards =
+    [
+        new(RankingBoardItem.DefaultBoardId, "热播榜", "全站短剧热播排行"),
+        new("hongguo-app:human:human_hot_sc", "真人剧·热播榜", "真人短剧热播排行"),
+        new("hongguo-app:comic_series_rank:comic_series_hot_sc", "漫剧·热播榜", "漫剧热播排行"),
+        new("hongguo-app:ai_playlet:ai_playlet_hot_sc", "AI剧·AI热播榜", "AI 短剧热播排行")
+    ];
+
     public bool IsLastRequestLive { get; private set; }
+
+    public Task<CatalogPageResult> GetCatalogPageAsync(
+        DramaCategory category,
+        int page = 1,
+        int limit = 40,
+        CancellationToken ct = default) =>
+        GetCatalogPageAsync(category, CatalogSortMode.AllCatalog, page, limit, ct);
 
     public async Task<CatalogPageResult> GetCatalogPageAsync(
         DramaCategory category,
+        CatalogSortMode sort,
         int page = 1,
         int limit = 40,
         CancellationToken ct = default)
     {
-        var path = $"/api/v1/catalog?category={ToCategorySlug(category)}&page={Math.Max(1, page)}&limit={Math.Clamp(limit, 1, 100)}";
+        var safePage = Math.Max(1, page);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var sortQuery = sort switch
+        {
+            CatalogSortMode.Recommend => "&sort=recommend",
+            CatalogSortMode.Hot => "&sort=hot",
+            _ => string.Empty
+        };
+        var path = $"/api/v1/catalog?category={ToCategorySlug(category)}{sortQuery}&page={safePage}&limit={safeLimit}";
         var data = await SendEnvelopeAsync(
             HttpMethod.Get,
             path,
@@ -54,9 +78,143 @@ public sealed class GatewayDramaCatalogService : IDramaCatalogService
         var mapped = data.List
             .Select(item => MapCatalogItem(item, category))
             .ToList();
-        var hasMore = mapped.Count > 0 && data.PageCount > page;
+        var hasMore = mapped.Count > 0 && data.PageCount > safePage;
         IsLastRequestLive = true;
         return new CatalogPageResult(mapped, hasMore, IsLiveGateway: true);
+    }
+
+    public async Task<CatalogPageResult> GetFeedPageAsync(
+        string? scope = null,
+        int page = 1,
+        int limit = 40,
+        CancellationToken ct = default)
+    {
+        var safePage = Math.Max(1, page);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var scopeQuery = string.IsNullOrWhiteSpace(scope)
+            ? string.Empty
+            : $"&scope={Uri.EscapeDataString(scope.Trim())}";
+        var path = $"/api/v1/feed?page={safePage}&limit={safeLimit}{scopeQuery}";
+
+        try
+        {
+            var data = await SendEnvelopeAsync(
+                HttpMethod.Get,
+                path,
+                MioReelJsonContext.Default.GatewayEnvelopeGatewayFeedData,
+                content: null,
+                ct);
+
+            var mapped = (data.List ?? [])
+                .Select(item => MapCatalogItem(item, DramaCategory.All))
+                .ToList();
+            var hasMore = mapped.Count > 0 && (data.HasMore || data.PageCount > safePage);
+            IsLastRequestLive = true;
+            return new CatalogPageResult(
+                mapped,
+                hasMore,
+                IsLiveGateway: true,
+                Scope: string.IsNullOrWhiteSpace(data.Scope) ? scope : data.Scope);
+        }
+        catch (GatewayException ex) when (ex.HttpStatusCode == 404)
+        {
+            return await GetCatalogPageAsync(DramaCategory.All, CatalogSortMode.Recommend, safePage, safeLimit, ct);
+        }
+    }
+
+    public async Task<CatalogPageResult> GetRecommendationsPageAsync(
+        DramaCategory genre,
+        int page = 1,
+        int limit = 40,
+        CancellationToken ct = default)
+    {
+        var safePage = Math.Max(1, page);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var path = $"/api/v1/recommendations?genre={ToCategorySlug(genre)}&page={safePage}&limit={safeLimit}";
+
+        try
+        {
+            var data = await SendEnvelopeAsync(
+                HttpMethod.Get,
+                path,
+                MioReelJsonContext.Default.GatewayEnvelopeGatewayCatalogData,
+                content: null,
+                ct);
+
+            var mapped = data.List
+                .Select(item => MapCatalogItem(item, genre))
+                .ToList();
+            var hasMore = mapped.Count > 0 && data.PageCount > safePage;
+            IsLastRequestLive = true;
+            return new CatalogPageResult(mapped, hasMore, IsLiveGateway: true);
+        }
+        catch (GatewayException ex) when (ex.HttpStatusCode == 404)
+        {
+            return await GetCatalogPageAsync(genre, CatalogSortMode.Recommend, safePage, safeLimit, ct);
+        }
+    }
+
+    public async Task<IReadOnlyList<RankingBoardItem>> GetRankingBoardsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var data = await SendEnvelopeAsync(
+                HttpMethod.Get,
+                "/api/v1/rankings/boards",
+                MioReelJsonContext.Default.GatewayEnvelopeGatewayRankingBoardsData,
+                content: null,
+                ct);
+
+            IsLastRequestLive = true;
+            var items = (data.Items ?? [])
+                .Where(x => !string.IsNullOrWhiteSpace(x.Id) && !string.IsNullOrWhiteSpace(x.Name))
+                .Select(x => new RankingBoardItem(
+                    x.Id.Trim(),
+                    x.Name.Trim(),
+                    x.Description?.Trim() ?? string.Empty,
+                    string.IsNullOrWhiteSpace(x.Source) ? "hongguo" : x.Source.Trim()))
+                .ToList();
+
+            return items.Count > 0 ? items : FallbackRankingBoards;
+        }
+        catch (GatewayException ex) when (ex.HttpStatusCode == 404)
+        {
+            return FallbackRankingBoards;
+        }
+    }
+
+    public async Task<CatalogPageResult> GetRankingsPageAsync(
+        string? board = null,
+        int page = 1,
+        int limit = 40,
+        CancellationToken ct = default)
+    {
+        var safeBoard = string.IsNullOrWhiteSpace(board) ? RankingBoardItem.DefaultBoardId : board.Trim();
+        var safePage = Math.Max(1, page);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var category = InferCategoryFromBoard(safeBoard);
+        var path = $"/api/v1/rankings?board={Uri.EscapeDataString(safeBoard)}&page={safePage}&limit={safeLimit}";
+
+        try
+        {
+            var data = await SendEnvelopeAsync(
+                HttpMethod.Get,
+                path,
+                MioReelJsonContext.Default.GatewayEnvelopeGatewayCatalogData,
+                content: null,
+                ct);
+
+            var mapped = data.List
+                .Select(item => MapCatalogItem(item, category))
+                .ToList();
+            var hasMore = mapped.Count > 0 && data.PageCount > safePage;
+            IsLastRequestLive = true;
+            return new CatalogPageResult(mapped, hasMore, IsLiveGateway: true);
+        }
+        catch (GatewayException ex) when (ex.HttpStatusCode == 404)
+        {
+            return await GetCatalogPageAsync(category, CatalogSortMode.Hot, safePage, safeLimit, ct);
+        }
     }
 
     public async Task<IReadOnlyList<DramaItem>> GetCatalogAsync(DramaCategory category, CancellationToken ct = default)
@@ -346,7 +504,10 @@ public sealed class GatewayDramaCatalogService : IDramaCatalogService
                     HttpStatusCode.Forbidden => "视频源拒绝访问（403），请检查令牌权限或 IP 白名单",
                     _ => $"视频源服务返回异常（HTTP {(int)resp.StatusCode}）"
                 };
-                throw new GatewayException(msg, failureKind: ClassifyHttpFailure(resp.StatusCode));
+                throw new GatewayException(
+                    msg,
+                    failureKind: ClassifyHttpFailure(resp.StatusCode),
+                    httpStatusCode: (int)resp.StatusCode);
             }
 
             await using var stream = await resp.Content.ReadAsStreamAsync(ct);
@@ -461,6 +622,17 @@ public sealed class GatewayDramaCatalogService : IDramaCatalogService
         DramaCategory.AiDrama => "ai-drama",
         _ => "all"
     };
+
+    private static DramaCategory InferCategoryFromBoard(string boardId)
+    {
+        if (boardId.StartsWith("hongguo-app:human:", StringComparison.OrdinalIgnoreCase))
+            return DramaCategory.RealDrama;
+        if (boardId.StartsWith("hongguo-app:comic_series_rank:", StringComparison.OrdinalIgnoreCase))
+            return DramaCategory.ComicDrama;
+        if (boardId.StartsWith("hongguo-app:ai_playlet:", StringComparison.OrdinalIgnoreCase))
+            return DramaCategory.AiDrama;
+        return DramaCategory.All;
+    }
 
     private static DramaItem MapCatalogItem(GatewayCatalogItem item, DramaCategory category)
     {

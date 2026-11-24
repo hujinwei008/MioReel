@@ -355,6 +355,7 @@
                   <!-- Main Page Area (Each view fixes its header and scrolls only its list) -->
                   <Grid Grid.Column="1" Margin="20,16,8,0">
                     <views:ExploreView IsVisible="{Binding IsExploreActive}" />
+                    <views:RankingsView IsVisible="{Binding IsRankingsActive}" />
                     <views:SearchView IsVisible="{Binding IsSearchActive}" />
                     <views:HistoryView IsVisible="{Binding IsHistoryActive}" />
                     <views:DownloadsView IsVisible="{Binding IsDownloadsActive}" />
@@ -376,7 +377,7 @@
                            SelectedItem="{Binding SelectedNavItem, Mode=TwoWay}">
                     <ListBox.ItemsPanel>
                       <ItemsPanelTemplate>
-                        <UniformGrid Columns="5" />
+                        <UniformGrid Columns="6" />
                       </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>

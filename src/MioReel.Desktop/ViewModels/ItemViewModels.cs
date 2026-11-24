@@ -9,6 +9,7 @@ namespace MioReel.Desktop.ViewModels;
 public enum NavSection
 {
     Explore,
+    Rankings,
     Search,
     History,
     Downloads,
@@ -31,16 +32,45 @@ public enum WindowLayoutMode
     Narrow
 }
 
-public sealed class DramaCardViewModel(DramaItem drama, string heroTag, int watchedEpisode = 0)
+public sealed class DramaCardViewModel(DramaItem drama, string heroTag, int watchedEpisode = 0, int rank = 0)
 {
     public DramaItem Drama { get; } = drama;
     public string HeroTag { get; } = heroTag;
     public int WatchedEpisode { get; } = watchedEpisode;
+    public int Rank { get; } = rank;
+    public bool HasRank => Rank > 0;
+    public bool IsRank1 => Rank == 1;
+    public bool IsRank2 => Rank == 2;
+    public bool IsRank3 => Rank == 3;
+    public bool IsRankOther => Rank > 3;
+    public string RankLabel => Rank switch
+    {
+        >= 1 and <= 3 => $"TOP {Rank}",
+        > 3 => $"#{Rank}",
+        _ => string.Empty
+    };
     public string Title => Drama.Title;
     public string CategoryLabel => Drama.CategoryLabel;
     public string TagsSummary => Drama.TagsSummary;
     public string Intro => Drama.Intro;
     public string StatusLabel => WatchedEpisode > 0 ? $"看到第{WatchedEpisode}集" : $"全{Drama.EpisodeCount}集";
+}
+
+public sealed class RankingBoardOptionViewModel(RankingBoardItem board, bool isSelected = false) : ReactiveObject
+{
+    private bool _isSelected = isSelected;
+
+    public RankingBoardItem Board { get; } = board;
+    public string Id => Board.Id;
+    public string Name => Board.Name;
+    public string Description => Board.Description;
+    public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => this.RaiseAndSetIfChanged(ref _isSelected, value);
+    }
 }
 
 public sealed class EpisodeOptionViewModel : ReactiveObject

@@ -41,7 +41,7 @@
                       CornerRadius="999"
                       Margin="0,0,8,4"
                       Padding="10,3">
-                <TextBlock Text="热播推荐"
+                <TextBlock Text="{Binding SpotlightBadgeText}"
                            FontSize="{DynamicResource AppMinFontSize}"
                            FontWeight="SemiBold"
                            Foreground="#FFFFFF" />
@@ -125,6 +125,29 @@
                 Content="AI 剧"
                 Command="{Binding SelectCategoryCommand}"
                 CommandParameter="{x:Static models:DramaCategory.AiDrama}" />
+        <Border Width="1"
+                Height="18"
+                Background="{DynamicResource BorderStrongBrush}"
+                Margin="2,0,10,6"
+                VerticalAlignment="Center" />
+        <Button Classes="pill-btn"
+                Classes.active="{Binding IsRecommendSort}"
+                Margin="0,0,8,6"
+                Content="推荐"
+                Command="{Binding SelectSortModeCommand}"
+                CommandParameter="{x:Static models:CatalogSortMode.Recommend}" />
+        <Button Classes="pill-btn"
+                Classes.active="{Binding IsHotSort}"
+                Margin="0,0,8,6"
+                Content="最热"
+                Command="{Binding SelectSortModeCommand}"
+                CommandParameter="{x:Static models:CatalogSortMode.Hot}" />
+        <Button Classes="pill-btn"
+                Classes.active="{Binding IsAllCatalogSort}"
+                Margin="0,0,8,6"
+                Content="全量片库"
+                Command="{Binding SelectSortModeCommand}"
+                CommandParameter="{x:Static models:CatalogSortMode.AllCatalog}" />
       </WrapPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Border Background="{DynamicResource SurfaceBrush}"

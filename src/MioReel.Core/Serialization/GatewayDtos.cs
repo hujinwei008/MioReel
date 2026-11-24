@@ -98,8 +98,27 @@ public sealed record GatewayDanmakuItem(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("color")] string? Color = null);
 
+public sealed record GatewayRankingBoardItem(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("description")] string? Description = null,
+    [property: JsonPropertyName("source")] string? Source = null);
+
+public sealed record GatewayRankingBoardsData(
+    [property: JsonPropertyName("items")] IReadOnlyList<GatewayRankingBoardItem>? Items = null);
+
+public sealed record GatewayFeedData(
+    [property: JsonPropertyName("page")] int Page,
+    [property: JsonPropertyName("page_count")] int PageCount,
+    [property: JsonPropertyName("has_more")] bool HasMore,
+    [property: JsonPropertyName("scope")] string? Scope = null,
+    [property: JsonPropertyName("total")] int Total = 0,
+    [property: JsonPropertyName("list")] IReadOnlyList<GatewayCatalogItem>? List = null);
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(GatewayEnvelope<GatewayCatalogData>))]
+[JsonSerializable(typeof(GatewayEnvelope<GatewayRankingBoardsData>))]
+[JsonSerializable(typeof(GatewayEnvelope<GatewayFeedData>))]
 [JsonSerializable(typeof(GatewayEnvelope<GatewaySearchData>))]
 [JsonSerializable(typeof(GatewayEnvelope<GatewaySeriesData>))]
 [JsonSerializable(typeof(GatewayEnvelope<GatewayResolveData>))]

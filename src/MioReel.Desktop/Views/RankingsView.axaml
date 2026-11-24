@@ -1,0 +1,250 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:aviora="https://github.com/wobushiafa/Aviora"
+             xmlns:controls="using:MioReel.Desktop.Controls"
+             xmlns:vm="using:MioReel.Desktop.ViewModels"
+             x:Class="MioReel.Desktop.Views.RankingsView"
+             x:DataType="vm:MainWindowViewModel">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+    <!-- Board Header & Filter Pills -->
+    <aviora:AvioraCard Grid.Row="0"
+                       Margin="0,0,12,0"
+                       Background="{DynamicResource SurfaceBrush}"
+                       BorderBrush="{DynamicResource BorderSubtleBrush}"
+                       BorderThickness="1"
+                       CornerRadius="18"
+                       Padding="16,14">
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource IconRankings}"
+                      Width="18"
+                      Height="18"
+                      Foreground="{DynamicResource AccentRoseBrush}"
+                      VerticalAlignment="Center" />
+            <TextBlock Text="官方热播榜"
+                       FontSize="17"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <Border Background="{DynamicResource AccentSoftBrush}"
+                    CornerRadius="999"
+                    Padding="9,3"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding HasSelectedRankingDescription}">
+              <TextBlock Text="{Binding SelectedRankingDescription}"
+                         FontSize="{DynamicResource AppMinFontSize}"
+                         Foreground="{DynamicResource AccentRoseBrush}" />
+            </Border>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="999"
+                    Padding="10,4"
+                    VerticalAlignment="Center">
+              <TextBlock FontSize="{DynamicResource AppMinFontSize}"
+                         Foreground="{DynamicResource TextMutedBrush}"
+                         Text="{Binding SourceStatusText}" />
+            </Border>
+            <TextBlock VerticalAlignment="Center"
+                       FontSize="{DynamicResource AppMinFontSize}"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       Text="{Binding RankingsCountText}" />
+            <Button Classes="surface-btn"
+                    Padding="10,4"
+                    FontSize="{DynamicResource AppMinFontSize}"
+                    Content="刷新"
+                    Command="{Binding RefreshRankingsCommand}" />
+          </StackPanel>
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding RankingBoards}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RankingBoardOptionViewModel">
+              <Button Classes="pill-btn"
+                      Classes.active="{Binding IsSelected}"
+                      Margin="0,0,8,6"
+                      Content="{Binding Name}"
+                      ToolTip.Tip="{Binding Description}"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectRankingBoardCommand}"
+                      CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </aviora:AvioraCard>
+
+    <!-- Virtualized Rankings Grid + Loading / Error / Empty States -->
+    <Grid Grid.Row="1">
+      <ItemsControl x:Name="RankingVirtualizedList"
+                    Classes="virtual-list"
+                    ItemsSource="{Binding RankingRows}"
+                    IsVisible="{Binding ShowRankingsList}"
+                    Padding="2,8,12,12">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DramaCardRowViewModel">
+            <ItemsControl ItemsSource="{Binding Items}"
+                          ClipToBounds="False"
+                          Margin="0,0,0,14">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="14" ClipToBounds="False" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DramaCardViewModel">
+                  <Button Classes="drama-card-btn"
+                          Width="178"
+                          Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).OpenDramaCommand}"
+                          CommandParameter="{Binding}">
+                    <StackPanel Spacing="8">
+                      <aviora:Hero Tag="{Binding HeroTag}"
+                                   CornerRadius="12"
+                                   Height="214">
+                        <Grid>
+                          <controls:DramaCoverControl Drama="{Binding Drama}"
+                                                      CornerRadius="12"
+                                                      ShowTextOverlay="False" />
+                          <Border Classes="rank-badge"
+                                  Classes.rank-1="{Binding IsRank1}"
+                                  Classes.rank-2="{Binding IsRank2}"
+                                  Classes.rank-3="{Binding IsRank3}"
+                                  Classes.rank-other="{Binding IsRankOther}"
+                                  HorizontalAlignment="Left"
+                                  VerticalAlignment="Bottom"
+                                  Margin="8"
+                                  IsHitTestVisible="False"
+                                  IsVisible="{Binding HasRank}">
+                            <TextBlock Text="{Binding RankLabel}"
+                                       FontSize="12"
+                                       FontWeight="Bold" />
+                          </Border>
+                          <Border Classes="card-play-badge"
+                                  Background="#44000000"
+                                  CornerRadius="12">
+                            <Border Width="40"
+                                    Height="40"
+                                    CornerRadius="20"
+                                    Background="{StaticResource BrandGradientBrush}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                              <PathIcon Data="{StaticResource IconPlay}"
+                                        Width="15"
+                                        Height="15"
+                                        Margin="2,0,0,0"
+                                        Foreground="#FFFFFF" />
+                            </Border>
+                          </Border>
+                        </Grid>
+                      </aviora:Hero>
+
+                      <StackPanel Spacing="3" Margin="2,0,2,2">
+                        <TextBlock Text="{Binding Title}"
+                                   FontSize="{DynamicResource AppMinFontSize}"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding TagsSummary}"
+                                     FontSize="{DynamicResource AppMinFontSize}"
+                                     TextTrimming="CharacterEllipsis"
+                                     Foreground="{DynamicResource TextMutedBrush}" />
+                          <TextBlock Grid.Column="1"
+                                     Margin="6,0,0,0"
+                                     FontSize="{DynamicResource AppMinFontSize}"
+                                     Foreground="{DynamicResource TextMutedBrush}"
+                                     Text="{Binding StatusLabel}" />
+                        </Grid>
+                      </StackPanel>
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Loading State -->
+      <StackPanel HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Spacing="12"
+                  IsVisible="{Binding IsLoadingRankings}">
+        <aviora:Loading IndicatorStyle="DoubleRing"
+                        Width="34"
+                        Height="34"
+                        IndicatorBrush="{DynamicResource AccentRoseBrush}" />
+        <TextBlock Text="正在获取榜单数据..."
+                   FontSize="{DynamicResource AppMinFontSize}"
+                   Foreground="{DynamicResource TextMutedBrush}" />
+      </StackPanel>
+
+      <!-- Gateway Offline / Error State -->
+      <aviora:AvioraCard HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         MaxWidth="440"
+                         Margin="0,0,12,0"
+                         Background="{DynamicResource SurfaceBrush}"
+                         BorderBrush="{DynamicResource BorderSubtleBrush}"
+                         BorderThickness="1"
+                         CornerRadius="18"
+                         Padding="26,24"
+                         IsVisible="{Binding HasRankingsError}">
+        <StackPanel Spacing="12" HorizontalAlignment="Center">
+          <TextBlock Text="{Binding RankingsErrorTitle}"
+                     HorizontalAlignment="Center"
+                     FontSize="16"
+                     FontWeight="Bold"
+                     Foreground="{DynamicResource TextPrimaryBrush}" />
+          <TextBlock Text="{Binding RankingsErrorMessage}"
+                     HorizontalAlignment="Center"
+                     TextAlignment="Center"
+                     TextWrapping="Wrap"
+                     FontSize="{DynamicResource AppMinFontSize}"
+                     LineHeight="18"
+                     Foreground="{DynamicResource TextMutedBrush}" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0,4,0,0">
+            <Button Classes="brand-cta"
+                    Content="重试连接"
+                    Command="{Binding RefreshRankingsCommand}" />
+            <Button Classes="surface-btn"
+                    Content="配置服务地址"
+                    Command="{Binding OpenSettingsCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </aviora:AvioraCard>
+
+      <!-- Empty State -->
+      <aviora:AvioraCard HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Margin="0,0,12,0"
+                         Background="{DynamicResource SurfaceBrush}"
+                         BorderBrush="{DynamicResource BorderSubtleBrush}"
+                         BorderThickness="1"
+                         CornerRadius="18"
+                         Padding="28,22"
+                         IsVisible="{Binding ShowRankingsEmpty}">
+        <TextBlock Text="当前榜单暂无上榜剧目"
+                   FontSize="{DynamicResource AppMinFontSize}"
+                   Foreground="{DynamicResource TextMutedBrush}" />
+      </aviora:AvioraCard>
+    </Grid>
+
+    <Button Grid.Row="2"
+            Classes="surface-btn"
+            HorizontalAlignment="Center"
+            Margin="0,0,0,12"
+            Content="{Binding LoadMoreRankingsButtonText}"
+            IsVisible="{Binding HasMoreRankings}"
+            IsEnabled="{Binding !IsLoadingMoreRankings}"
+            Command="{Binding LoadMoreRankingsCommand}" />
+  </Grid>
+</UserControl>

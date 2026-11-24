@@ -26,12 +26,15 @@ public sealed class MainWindowViewModel : ReactiveObject
 
     private CancellationTokenSource? _searchDebounceCts;
     private CancellationTokenSource? _catalogCts;
+    private CancellationTokenSource? _rankingsCts;
     private CancellationTokenSource? _searchRequestCts;
     private CancellationTokenSource? _heroDisarmCts;
     private NavSection _currentSection = NavSection.Explore;
     private NavItemViewModel _selectedNavItem = null!;
     private WindowLayoutMode _layoutMode = WindowLayoutMode.Wide;
     private DramaCategory _selectedCategory = DramaCategory.All;
+    private CatalogSortMode _selectedSortMode = CatalogSortMode.Recommend;
+    private string? _feedScope;
     private DramaCardViewModel? _spotlightDrama;
     private DramaCardViewModel? _resumeDrama;
     private string _searchQuery = string.Empty;
@@ -44,12 +47,21 @@ public sealed class MainWindowViewModel : ReactiveObject
     private string _gatewayBaseUrl = string.Empty;
     private string _gatewayToken = string.Empty;
     private int _exploreColumns = 5;
+    private int _rankingsColumns = 5;
     private int _searchColumns = 2;
     private int _historyColumns = 2;
     private int _catalogPage = 1;
     private bool _hasMoreCatalog;
     private bool _isLoadingCatalog;
     private bool _isLoadingMoreCatalog;
+    private RankingBoardOptionViewModel? _selectedRankingBoard;
+    private int _rankingsPage = 1;
+    private bool _hasMoreRankings;
+    private bool _isLoadingRankings;
+    private bool _isLoadingMoreRankings;
+    private bool _rankingsInitialized;
+    private string? _rankingsErrorMessage;
+    private GatewayFailureKind _rankingsFailureKind = GatewayFailureKind.None;
     private bool _isLiveSource;
     private string? _catalogErrorMessage;
     private GatewayFailureKind _catalogFailureKind = GatewayFailureKind.None;
@@ -109,6 +121,7 @@ public sealed class MainWindowViewModel : ReactiveObject
         NavItems =
         [
             new(NavSection.Explore, "片库", "片库", "M10.75 3.45L3.75 9.1C3.28 9.48 3 10.05 3 10.66V18.8C3 19.9 3.9 20.8 5 20.8H8.6C9.15 20.8 9.6 20.35 9.6 19.8V15.4C9.6 14.52 10.32 13.8 11.2 13.8H12.8C13.68 13.8 14.4 14.52 14.4 15.4V19.8C14.4 20.35 14.85 20.8 15.4 20.8H19C20.1 20.8 21 19.9 21 18.8V10.66C21 10.05 20.72 9.48 20.25 9.1L13.25 3.45C12.52 2.86 11.48 2.86 10.75 3.45Z"),
+            new(NavSection.Rankings, "热播榜", "榜单", "M4.2 10.6H6.6C7.37 10.6 8 11.23 8 12V19.4C8 20.17 7.37 20.8 6.6 20.8H4.2C3.43 20.8 2.8 20.17 2.8 19.4V12C2.8 11.23 3.43 10.6 4.2 10.6ZM10.8 4.2H13.2C13.97 4.2 14.6 4.83 14.6 5.6V19.4C14.6 20.17 13.97 20.8 13.2 20.8H10.8C10.03 20.8 9.4 20.17 9.4 19.4V5.6C9.4 4.83 10.03 4.2 10.8 4.2ZM17.4 7.6H19.8C20.57 7.6 21.2 8.23 21.2 9V19.4C21.2 20.17 20.57 20.8 19.8 20.8H17.4C16.63 20.8 16 20.17 16 19.4V9C16 8.23 16.63 7.6 17.4 7.6Z"),
             new(NavSection.Search, "搜索", "搜索", "M10.5 3.7C6.74 3.7 3.7 6.74 3.7 10.5C3.7 14.26 6.74 17.3 10.5 17.3C12.1 17.3 13.57 16.75 14.74 15.83L18.59 19.68C18.98 20.07 19.61 20.07 20 19.68C20.39 19.29 20.39 18.66 20 18.27L16.15 14.42C16.87 13.3 17.3 11.95 17.3 10.5C17.3 6.74 14.26 3.7 10.5 3.7ZM10.5 5.6C13.21 5.6 15.4 7.79 15.4 10.5C15.4 13.21 13.21 15.4 10.5 15.4C7.79 15.4 5.6 13.21 5.6 10.5C5.6 7.79 7.79 5.6 10.5 5.6Z"),
             new(NavSection.History, "浏览历史", "历史", "M12.5 3.2C8.05 3.2 4.38 6.53 3.84 10.83L2.75 9.74C2.36 9.35 1.73 9.35 1.34 9.74C0.95 10.13 0.95 10.76 1.34 11.15L4.04 13.85C4.43 14.24 5.06 14.24 5.45 13.85L8.15 11.15C8.54 10.76 8.54 10.13 8.15 9.74C7.76 9.35 7.13 9.35 6.74 9.74L5.83 10.65C6.45 7.54 9.2 5.2 12.5 5.2C16.26 5.2 19.3 8.24 19.3 12C19.3 15.76 16.26 18.8 12.5 18.8C10.81 18.8 9.27 18.18 8.08 17.16C7.66 16.8 7.03 16.85 6.67 17.27C6.31 17.69 6.36 18.32 6.78 18.68C8.32 20 10.32 20.8 12.5 20.8C17.36 20.8 21.3 16.86 21.3 12C21.3 7.14 17.36 3.2 12.5 3.2ZM12.5 7.8C11.95 7.8 11.5 8.25 11.5 8.8V12.4C11.5 12.76 11.69 13.09 12 13.27L14.8 14.87C15.28 15.14 15.89 14.97 16.16 14.49C16.43 14.01 16.26 13.4 15.78 13.13L13.5 11.82V8.8C13.5 8.25 13.05 7.8 12.5 7.8Z"),
             new(NavSection.Downloads, "离线下载", "下载", "M12 3.2C11.45 3.2 11 3.65 11 4.2V12.6L8.5 10.1C8.11 9.71 7.48 9.71 7.09 10.1C6.7 10.49 6.7 11.12 7.09 11.51L11.29 15.71C11.68 16.1 12.32 16.1 12.71 15.71L16.91 11.51C17.3 11.12 17.3 10.49 16.91 10.1C16.52 9.71 15.89 9.71 15.5 10.1L13 12.6V4.2C13 3.65 12.55 3.2 12 3.2ZM4.2 14.8C3.65 14.8 3.2 15.25 3.2 15.8V17.6C3.2 19.37 4.63 20.8 6.4 20.8H17.6C19.37 20.8 20.8 19.37 20.8 17.6V15.8C20.8 15.25 20.35 14.8 19.8 14.8C19.25 14.8 18.8 15.25 18.8 15.8V17.6C18.8 18.26 18.26 18.8 17.6 18.8H6.4C5.74 18.8 5.2 18.26 5.2 17.6V15.8C5.2 15.25 4.75 14.8 4.2 14.8Z"),
@@ -118,6 +131,8 @@ public sealed class MainWindowViewModel : ReactiveObject
 
         NavigateCommand = ReactiveCommand.Create<NavSection>(section => CurrentSection = section);
         SelectCategoryCommand = ReactiveCommand.CreateFromTask<DramaCategory>(SelectCategoryAsync);
+        SelectSortModeCommand = ReactiveCommand.CreateFromTask<CatalogSortMode>(SelectSortModeAsync);
+        SelectRankingBoardCommand = ReactiveCommand.CreateFromTask<RankingBoardOptionViewModel>(SelectRankingBoardAsync);
         OpenDramaCommand = ReactiveCommand.CreateFromTask<DramaCardViewModel>(OpenDramaWithHeroAsync);
         OpenBatchDownloadCommand = ReactiveCommand.CreateFromTask<DramaItem>(OpenBatchDownloadDialogAsync);
         ExecuteSearchCommand = ReactiveCommand.CreateFromTask(ExecuteSearchAsync);
@@ -170,8 +185,10 @@ public sealed class MainWindowViewModel : ReactiveObject
         SetRenderModeCommand = ReactiveCommand.Create<VideoRenderMode>(mode => Player.SetRenderMode(mode));
         TestGatewayCommand = ReactiveCommand.CreateFromTask(TestGatewayAsync);
         ToggleTokenVisibilityCommand = ReactiveCommand.Create(() => { IsTokenVisible = !IsTokenVisible; });
-        RefreshCatalogCommand = ReactiveCommand.CreateFromTask(() => SelectCategoryAsync(SelectedCategory));
+        RefreshCatalogCommand = ReactiveCommand.CreateFromTask(() => ReloadExploreAsync(SelectedCategory, SelectedSortMode));
         LoadMoreCatalogCommand = ReactiveCommand.CreateFromTask(LoadMoreCatalogAsync);
+        RefreshRankingsCommand = ReactiveCommand.CreateFromTask(() => ReloadRankingsAsync(refreshBoards: true, boardId: SelectedRankingBoard?.Id));
+        LoadMoreRankingsCommand = ReactiveCommand.CreateFromTask(LoadMoreRankingsAsync);
         OpenSettingsCommand = ReactiveCommand.Create(() => { CurrentSection = NavSection.Settings; });
         ClearTempCacheCommand = ReactiveCommand.Create(() => { _toast.ShowSuccess("已清理临时缓存"); });
         BeginRecordHotkeyCommand = ReactiveCommand.Create<HotkeyAction>(BeginRecordHotkey);
@@ -211,6 +228,9 @@ public sealed class MainWindowViewModel : ReactiveObject
     public IReadOnlyList<NavItemViewModel> NavItems { get; }
     public ObservableCollection<DramaCardViewModel> ExploreCards { get; } = [];
     public ObservableCollection<DramaCardRowViewModel> ExploreRows { get; } = [];
+    public ObservableCollection<RankingBoardOptionViewModel> RankingBoards { get; } = [];
+    public ObservableCollection<DramaCardViewModel> RankingCards { get; } = [];
+    public ObservableCollection<DramaCardRowViewModel> RankingRows { get; } = [];
     public ObservableCollection<DramaCardViewModel> SearchResults { get; } = [];
     public ObservableCollection<DramaCardRowViewModel> SearchRows { get; } = [];
     public ObservableCollection<string> RecentSearches { get; }
@@ -222,6 +242,8 @@ public sealed class MainWindowViewModel : ReactiveObject
 
     public ReactiveCommand<NavSection, RxVoid> NavigateCommand { get; }
     public ReactiveCommand<DramaCategory, RxVoid> SelectCategoryCommand { get; }
+    public ReactiveCommand<CatalogSortMode, RxVoid> SelectSortModeCommand { get; }
+    public ReactiveCommand<RankingBoardOptionViewModel, RxVoid> SelectRankingBoardCommand { get; }
     public ReactiveCommand<DramaCardViewModel, RxVoid> OpenDramaCommand { get; }
     public ReactiveCommand<DramaItem, RxVoid> OpenBatchDownloadCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> ExecuteSearchCommand { get; }
@@ -239,6 +261,8 @@ public sealed class MainWindowViewModel : ReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> ToggleTokenVisibilityCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> RefreshCatalogCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> LoadMoreCatalogCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RefreshRankingsCommand { get; }
+    public ReactiveCommand<RxVoid, RxVoid> LoadMoreRankingsCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenSettingsCommand { get; }
     public ReactiveCommand<RxVoid, RxVoid> ClearTempCacheCommand { get; }
     public ReactiveCommand<HotkeyAction, RxVoid> BeginRecordHotkeyCommand { get; }
@@ -297,10 +321,13 @@ public sealed class MainWindowViewModel : ReactiveObject
             if (matched is not null && !ReferenceEquals(_selectedNavItem, matched))
                 this.RaiseAndSetIfChanged(ref _selectedNavItem, matched, nameof(SelectedNavItem));
             this.RaisePropertyChanged(nameof(IsExploreActive));
+            this.RaisePropertyChanged(nameof(IsRankingsActive));
             this.RaisePropertyChanged(nameof(IsSearchActive));
             this.RaisePropertyChanged(nameof(IsHistoryActive));
             this.RaisePropertyChanged(nameof(IsDownloadsActive));
             this.RaisePropertyChanged(nameof(IsSettingsActive));
+            if (value == NavSection.Rankings)
+                _ = EnsureRankingsLoadedAsync();
         }
     }
 
@@ -338,8 +365,37 @@ public sealed class MainWindowViewModel : ReactiveObject
             this.RaisePropertyChanged(nameof(IsRealCategory));
             this.RaisePropertyChanged(nameof(IsComicCategory));
             this.RaisePropertyChanged(nameof(IsAiCategory));
+            this.RaisePropertyChanged(nameof(SpotlightBadgeText));
         }
     }
+
+    public CatalogSortMode SelectedSortMode
+    {
+        get => _selectedSortMode;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedSortMode, value);
+            this.RaisePropertyChanged(nameof(IsRecommendSort));
+            this.RaisePropertyChanged(nameof(IsHotSort));
+            this.RaisePropertyChanged(nameof(IsAllCatalogSort));
+            this.RaisePropertyChanged(nameof(SpotlightBadgeText));
+        }
+    }
+
+    public RankingBoardOptionViewModel? SelectedRankingBoard
+    {
+        get => _selectedRankingBoard;
+        private set
+        {
+            if (ReferenceEquals(_selectedRankingBoard, value)) return;
+            this.RaiseAndSetIfChanged(ref _selectedRankingBoard, value);
+            this.RaisePropertyChanged(nameof(SelectedRankingDescription));
+            this.RaisePropertyChanged(nameof(HasSelectedRankingDescription));
+        }
+    }
+
+    public string SelectedRankingDescription => SelectedRankingBoard?.Description ?? string.Empty;
+    public bool HasSelectedRankingDescription => !string.IsNullOrWhiteSpace(SelectedRankingDescription);
 
     public DramaCardViewModel? SpotlightDrama
     {
@@ -581,6 +637,71 @@ public sealed class MainWindowViewModel : ReactiveObject
     public bool ShowExploreList => !IsLoadingCatalog && !HasCatalogError && ExploreCards.Count > 0;
     public bool ShowExploreEmpty => !IsLoadingCatalog && !HasCatalogError && ExploreCards.Count == 0;
 
+    public bool HasMoreRankings
+    {
+        get => _hasMoreRankings;
+        private set => this.RaiseAndSetIfChanged(ref _hasMoreRankings, value);
+    }
+
+    public bool IsLoadingRankings
+    {
+        get => _isLoadingRankings;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isLoadingRankings, value);
+            RaiseRankingsStateProperties();
+        }
+    }
+
+    public bool IsLoadingMoreRankings
+    {
+        get => _isLoadingMoreRankings;
+        private set
+        {
+            if (_isLoadingMoreRankings == value) return;
+            this.RaiseAndSetIfChanged(ref _isLoadingMoreRankings, value);
+            this.RaisePropertyChanged(nameof(LoadMoreRankingsButtonText));
+        }
+    }
+
+    public string LoadMoreRankingsButtonText => IsLoadingMoreRankings ? "正在加载更多榜单剧目..." : "加载更多榜单剧目";
+
+    public string? RankingsErrorMessage
+    {
+        get => _rankingsErrorMessage;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _rankingsErrorMessage, value);
+            RaiseRankingsStateProperties();
+            this.RaisePropertyChanged(nameof(RankingsErrorTitle));
+        }
+    }
+
+    public GatewayFailureKind RankingsFailureKind
+    {
+        get => _rankingsFailureKind;
+        private set
+        {
+            if (_rankingsFailureKind == value) return;
+            this.RaiseAndSetIfChanged(ref _rankingsFailureKind, value);
+            this.RaisePropertyChanged(nameof(RankingsErrorTitle));
+        }
+    }
+
+    public string RankingsErrorTitle => RankingsFailureKind switch
+    {
+        GatewayFailureKind.Unauthorized => "视频源需要访问令牌",
+        GatewayFailureKind.Forbidden => "视频源拒绝访问",
+        GatewayFailureKind.InvalidConfig => "视频源地址配置无效",
+        GatewayFailureKind.GatewayError or GatewayFailureKind.InvalidResponse => "榜单服务返回异常",
+        _ => "暂未连接到视频源"
+    };
+
+    public bool HasRankingsError => !string.IsNullOrWhiteSpace(RankingsErrorMessage);
+    public bool ShowRankingsList => !IsLoadingRankings && !HasRankingsError && RankingCards.Count > 0;
+    public bool ShowRankingsEmpty => !IsLoadingRankings && !HasRankingsError && RankingCards.Count == 0;
+    public string RankingsCountText => $"已上榜 {RankingCards.Count} 部";
+
     public bool IsSearching
     {
         get => _isSearching;
@@ -628,6 +749,7 @@ public sealed class MainWindowViewModel : ReactiveObject
         };
 
     public bool IsExploreActive => CurrentSection == NavSection.Explore;
+    public bool IsRankingsActive => CurrentSection == NavSection.Rankings;
     public bool IsSearchActive => CurrentSection == NavSection.Search;
     public bool IsHistoryActive => CurrentSection == NavSection.History;
     public bool IsDownloadsActive => CurrentSection == NavSection.Downloads;
@@ -642,6 +764,18 @@ public sealed class MainWindowViewModel : ReactiveObject
     public bool IsRealCategory => SelectedCategory == DramaCategory.RealDrama;
     public bool IsComicCategory => SelectedCategory == DramaCategory.ComicDrama;
     public bool IsAiCategory => SelectedCategory == DramaCategory.AiDrama;
+
+    public bool IsRecommendSort => SelectedSortMode == CatalogSortMode.Recommend;
+    public bool IsHotSort => SelectedSortMode == CatalogSortMode.Hot;
+    public bool IsAllCatalogSort => SelectedSortMode == CatalogSortMode.AllCatalog;
+
+    public string SpotlightBadgeText => SelectedSortMode switch
+    {
+        CatalogSortMode.Recommend when SelectedCategory == DramaCategory.All => "今日推荐",
+        CatalogSortMode.Recommend => "精选推荐",
+        CatalogSortMode.Hot => "热播精选",
+        _ => "片库精选"
+    };
 
     public string CatalogCountText => $"共 {ExploreCards.Count} 部";
     public string SearchHeaderTitle => string.IsNullOrWhiteSpace(SearchQuery) ? "搜索片源" : $"“{SearchQuery.Trim()}” 的搜索结果";
@@ -664,6 +798,13 @@ public sealed class MainWindowViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(HasCatalogError));
         this.RaisePropertyChanged(nameof(ShowExploreList));
         this.RaisePropertyChanged(nameof(ShowExploreEmpty));
+    }
+
+    private void RaiseRankingsStateProperties()
+    {
+        this.RaisePropertyChanged(nameof(HasRankingsError));
+        this.RaisePropertyChanged(nameof(ShowRankingsList));
+        this.RaisePropertyChanged(nameof(ShowRankingsEmpty));
     }
 
     private void RaiseSearchStateProperties()
@@ -697,6 +838,14 @@ public sealed class MainWindowViewModel : ReactiveObject
         RebuildExploreRows();
     }
 
+    public void UpdateRankingsColumns(double availableWidth)
+    {
+        var cols = Math.Max(1, (int)((availableWidth + 14) / 192));
+        if (cols == _rankingsColumns && RankingRows.Count > 0) return;
+        _rankingsColumns = cols;
+        RebuildRankingRows();
+    }
+
     public void UpdateSearchColumns(double availableWidth)
     {
         var cols = Math.Max(1, (int)((availableWidth + 12) / 322));
@@ -720,19 +869,42 @@ public sealed class MainWindowViewModel : ReactiveObject
             ExploreRows.Add(new DramaCardRowViewModel(ExploreCards.Skip(i).Take(_exploreColumns).ToList()));
     }
 
+    private void RebuildRankingRows()
+    {
+        RankingRows.Clear();
+        for (var i = 0; i < RankingCards.Count; i += _rankingsColumns)
+            RankingRows.Add(new DramaCardRowViewModel(RankingCards.Skip(i).Take(_rankingsColumns).ToList()));
+    }
+
     private int AppendExploreItems(
         IReadOnlyList<DramaItem> items,
-        Dictionary<string, int> historyMap)
+        Dictionary<string, int> historyMap) =>
+        AppendGridItems(items, historyMap, ExploreCards, ExploreRows, _exploreColumns, "explore", assignRank: false);
+
+    private int AppendRankingItems(
+        IReadOnlyList<DramaItem> items,
+        Dictionary<string, int> historyMap) =>
+        AppendGridItems(items, historyMap, RankingCards, RankingRows, _rankingsColumns, "ranking", assignRank: true);
+
+    private static int AppendGridItems(
+        IReadOnlyList<DramaItem> items,
+        Dictionary<string, int> historyMap,
+        ObservableCollection<DramaCardViewModel> cards,
+        ObservableCollection<DramaCardRowViewModel> rows,
+        int columns,
+        string heroPrefix,
+        bool assignRank)
     {
         // Always deduplicate against the current collection, including the first page.
-        var existingIds = ExploreCards.Select(x => x.Drama.SeriesId).ToHashSet(StringComparer.Ordinal);
-        var startIndex = ExploreCards.Count;
+        var existingIds = cards.Select(x => x.Drama.SeriesId).ToHashSet(StringComparer.Ordinal);
+        var startIndex = cards.Count;
         var added = 0;
         foreach (var item in items)
         {
             if (!existingIds.Add(item.SeriesId)) continue;
             historyMap.TryGetValue(item.SeriesId, out var watchedEp);
-            ExploreCards.Add(new DramaCardViewModel(item, $"explore-{item.SeriesId}", watchedEp));
+            var rank = assignRank ? cards.Count + 1 : 0;
+            cards.Add(new DramaCardViewModel(item, $"{heroPrefix}-{item.SeriesId}", watchedEp, rank));
             added++;
         }
 
@@ -741,17 +913,17 @@ public sealed class MainWindowViewModel : ReactiveObject
 
         // 直接向末行追加卡片而非替换整行，防止已有卡片卸载/重挂触发 Hero 动画且保持滚动位置
         var cursor = startIndex;
-        if (ExploreRows.Count > 0 && ExploreRows[^1].Items.Count < _exploreColumns)
+        if (rows.Count > 0 && rows[^1].Items.Count < columns)
         {
-            var tailRow = ExploreRows[^1];
-            while (cursor < ExploreCards.Count && tailRow.Items.Count < _exploreColumns)
+            var tailRow = rows[^1];
+            while (cursor < cards.Count && tailRow.Items.Count < columns)
             {
-                tailRow.Items.Add(ExploreCards[cursor++]);
+                tailRow.Items.Add(cards[cursor++]);
             }
         }
 
-        for (var i = cursor; i < ExploreCards.Count; i += _exploreColumns)
-            ExploreRows.Add(new DramaCardRowViewModel(ExploreCards.Skip(i).Take(_exploreColumns).ToList()));
+        for (var i = cursor; i < cards.Count; i += columns)
+            rows.Add(new DramaCardRowViewModel(cards.Skip(i).Take(columns).ToList()));
 
         return added;
     }
@@ -841,12 +1013,37 @@ public sealed class MainWindowViewModel : ReactiveObject
         }
     }
 
-    private async Task SelectCategoryAsync(DramaCategory category)
+    private Task SelectCategoryAsync(DramaCategory category) =>
+        ReloadExploreAsync(category, SelectedSortMode);
+
+    private Task SelectSortModeAsync(CatalogSortMode sortMode) =>
+        ReloadExploreAsync(SelectedCategory, sortMode);
+
+    private Task<CatalogPageResult> FetchExplorePageAsync(
+        DramaCategory category,
+        CatalogSortMode sort,
+        int page,
+        string? feedScope,
+        CancellationToken ct)
+    {
+        if (sort == CatalogSortMode.Recommend)
+        {
+            return category == DramaCategory.All
+                ? _catalog.GetFeedPageAsync(page == 1 ? null : feedScope, page, 100, ct)
+                : _catalog.GetRecommendationsPageAsync(category, page, 100, ct);
+        }
+
+        return _catalog.GetCatalogPageAsync(category, sort, page, 100, ct);
+    }
+
+    private async Task ReloadExploreAsync(DramaCategory category, CatalogSortMode sort)
     {
         _catalogCts?.Cancel();
         var cts = _catalogCts = new CancellationTokenSource();
         SelectedCategory = category;
+        SelectedSortMode = sort;
         _catalogPage = 1;
+        _feedScope = null;
         CatalogFailureKind = GatewayFailureKind.None;
         CatalogErrorMessage = null;
         IsLoadingCatalog = true;
@@ -855,11 +1052,12 @@ public sealed class MainWindowViewModel : ReactiveObject
 
         try
         {
-            var pageResult = await _catalog.GetCatalogPageAsync(category, _catalogPage, 100, cts.Token);
+            var pageResult = await FetchExplorePageAsync(category, sort, _catalogPage, feedScope: null, cts.Token);
             if (cts.IsCancellationRequested) return;
 
             IsLiveSource = pageResult.IsLiveGateway;
             HasMoreCatalog = pageResult.HasMore;
+            _feedScope = pageResult.Scope;
 
             var historyMap = _history.GetHistory().ToDictionary(x => x.Drama.SeriesId, x => x.LastEpisodeNo);
 
@@ -890,11 +1088,13 @@ public sealed class MainWindowViewModel : ReactiveObject
             while (!cts.IsCancellationRequested && HasMoreCatalog && ExploreCards.Count < 48 && _catalogPage < 4)
             {
                 var nextPage = _catalogPage + 1;
-                var nextResult = await _catalog.GetCatalogPageAsync(category, nextPage, 100, cts.Token);
+                var nextResult = await FetchExplorePageAsync(category, sort, nextPage, _feedScope, cts.Token);
                 if (cts.IsCancellationRequested) return;
 
                 _catalogPage = nextPage;
                 HasMoreCatalog = nextResult.HasMore;
+                if (!string.IsNullOrWhiteSpace(nextResult.Scope))
+                    _feedScope = nextResult.Scope;
                 var added = AppendExploreItems(nextResult.Items, historyMap);
                 this.RaisePropertyChanged(nameof(CatalogCountText));
                 RaiseExploreStateProperties();
@@ -957,6 +1157,8 @@ public sealed class MainWindowViewModel : ReactiveObject
         IsLoadingMoreCatalog = true;
         var activeCts = _catalogCts;
         var activeCategory = SelectedCategory;
+        var activeSort = SelectedSortMode;
+        var activeScope = _feedScope;
         try
         {
             var historyMap = _history.GetHistory().ToDictionary(x => x.Drama.SeriesId, x => x.LastEpisodeNo);
@@ -964,20 +1166,24 @@ public sealed class MainWindowViewModel : ReactiveObject
 
             for (var step = 0; step < 2 && HasMoreCatalog && batchAdded < 24; step++)
             {
-                if (activeCts is { IsCancellationRequested: true } || activeCategory != SelectedCategory)
+                if (activeCts is { IsCancellationRequested: true } || activeCategory != SelectedCategory || activeSort != SelectedSortMode)
                     return;
 
                 var nextPage = _catalogPage + 1;
-                var result = await _catalog.GetCatalogPageAsync(
+                var result = await FetchExplorePageAsync(
                     activeCategory,
+                    activeSort,
                     nextPage,
-                    100,
+                    activeScope,
                     activeCts?.Token ?? CancellationToken.None);
 
-                if (activeCts is { IsCancellationRequested: true } || activeCategory != SelectedCategory)
+                if (activeCts is { IsCancellationRequested: true } || activeCategory != SelectedCategory || activeSort != SelectedSortMode)
                     return;
 
                 IsLiveSource = result.IsLiveGateway;
+                if (!string.IsNullOrWhiteSpace(result.Scope))
+                    activeScope = _feedScope = result.Scope;
+
                 if (result.Items.Count == 0)
                 {
                     HasMoreCatalog = false;
@@ -1002,6 +1208,11 @@ public sealed class MainWindowViewModel : ReactiveObject
         {
             return;
         }
+        catch (GatewayException ex) when (ex.ErrorCode == 40001)
+        {
+            HasMoreCatalog = false;
+            _toast.ShowError(ex.UserMessage);
+        }
         catch (GatewayException ex)
         {
             _toast.ShowError(ex.UserMessage);
@@ -1014,6 +1225,244 @@ public sealed class MainWindowViewModel : ReactiveObject
         {
             if (ReferenceEquals(_catalogCts, activeCts))
                 IsLoadingMoreCatalog = false;
+        }
+    }
+
+    private Task EnsureRankingsLoadedAsync()
+    {
+        if (_rankingsInitialized || IsLoadingRankings)
+            return Task.CompletedTask;
+        return ReloadRankingsAsync(refreshBoards: true);
+    }
+
+    private Task SelectRankingBoardAsync(RankingBoardOptionViewModel? option)
+    {
+        if (option is null) return Task.CompletedTask;
+        if (SelectedRankingBoard?.Id == option.Id && RankingCards.Count > 0 && !HasRankingsError)
+            return Task.CompletedTask;
+        return ReloadRankingsAsync(refreshBoards: false, boardId: option.Id);
+    }
+
+    private void SyncRankingBoardSelection(string? preferredBoardId)
+    {
+        var chosen = (!string.IsNullOrWhiteSpace(preferredBoardId)
+                ? RankingBoards.FirstOrDefault(b => string.Equals(b.Id, preferredBoardId, StringComparison.Ordinal))
+                : null)
+            ?? (SelectedRankingBoard is not null
+                ? RankingBoards.FirstOrDefault(b => string.Equals(b.Id, SelectedRankingBoard.Id, StringComparison.Ordinal))
+                : null)
+            ?? RankingBoards.FirstOrDefault(b => string.Equals(b.Id, RankingBoardItem.DefaultBoardId, StringComparison.Ordinal))
+            ?? RankingBoards.FirstOrDefault();
+
+        foreach (var item in RankingBoards)
+            item.IsSelected = ReferenceEquals(item, chosen);
+        SelectedRankingBoard = chosen;
+    }
+
+    private async Task ReloadRankingsAsync(bool refreshBoards = false, string? boardId = null)
+    {
+        _rankingsCts?.Cancel();
+        var cts = _rankingsCts = new CancellationTokenSource();
+        _rankingsPage = 1;
+        RankingsFailureKind = GatewayFailureKind.None;
+        RankingsErrorMessage = null;
+        IsLoadingRankings = true;
+        IsLoadingMoreRankings = true;
+
+        try
+        {
+            if (refreshBoards || RankingBoards.Count == 0)
+            {
+                var boards = await _catalog.GetRankingBoardsAsync(cts.Token);
+                if (cts.IsCancellationRequested) return;
+
+                RankingBoards.Clear();
+                foreach (var board in boards)
+                    RankingBoards.Add(new RankingBoardOptionViewModel(board));
+            }
+
+            SyncRankingBoardSelection(boardId);
+            if (SelectedRankingBoard is not { } activeBoard)
+            {
+                _rankingsInitialized = true;
+                HasMoreRankings = false;
+                RankingCards.Clear();
+                RankingRows.Clear();
+                return;
+            }
+
+            CatalogPageResult pageResult;
+            try
+            {
+                pageResult = await _catalog.GetRankingsPageAsync(activeBoard.Id, _rankingsPage, 100, cts.Token);
+            }
+            catch (GatewayException ex) when (ex.ErrorCode == 40001 && !refreshBoards)
+            {
+                var freshBoards = await _catalog.GetRankingBoardsAsync(cts.Token);
+                if (cts.IsCancellationRequested) return;
+
+                RankingBoards.Clear();
+                foreach (var board in freshBoards)
+                    RankingBoards.Add(new RankingBoardOptionViewModel(board));
+
+                SyncRankingBoardSelection(boardId);
+                if (SelectedRankingBoard is not { } refreshedBoard)
+                {
+                    _rankingsInitialized = true;
+                    HasMoreRankings = false;
+                    RankingCards.Clear();
+                    RankingRows.Clear();
+                    return;
+                }
+
+                activeBoard = refreshedBoard;
+                pageResult = await _catalog.GetRankingsPageAsync(activeBoard.Id, _rankingsPage, 100, cts.Token);
+            }
+
+            if (cts.IsCancellationRequested) return;
+
+            _rankingsInitialized = true;
+            IsLiveSource = pageResult.IsLiveGateway;
+            HasMoreRankings = pageResult.HasMore;
+
+            var historyMap = _history.GetHistory().ToDictionary(x => x.Drama.SeriesId, x => x.LastEpisodeNo);
+            RankingCards.Clear();
+            RankingRows.Clear();
+            AppendRankingItems(pageResult.Items, historyMap);
+
+            IsLoadingRankings = false;
+            this.RaisePropertyChanged(nameof(RankingsCountText));
+            RaiseRankingsStateProperties();
+
+            while (!cts.IsCancellationRequested && HasMoreRankings && RankingCards.Count < 48 && _rankingsPage < 4)
+            {
+                var nextPage = _rankingsPage + 1;
+                var nextResult = await _catalog.GetRankingsPageAsync(activeBoard.Id, nextPage, 100, cts.Token);
+                if (cts.IsCancellationRequested) return;
+
+                _rankingsPage = nextPage;
+                HasMoreRankings = nextResult.HasMore;
+                var added = AppendRankingItems(nextResult.Items, historyMap);
+                this.RaisePropertyChanged(nameof(RankingsCountText));
+                RaiseRankingsStateProperties();
+                if (added == 0 || nextResult.Items.Count == 0)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception) when (cts.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (GatewayException ex) when (RankingCards.Count == 0)
+        {
+            HasMoreRankings = false;
+            RankingCards.Clear();
+            RankingRows.Clear();
+            RankingsFailureKind = ex.FailureKind;
+            RankingsErrorMessage = ex.UserMessage;
+        }
+        catch (GatewayException)
+        {
+            HasMoreRankings = false;
+        }
+        catch (Exception) when (RankingCards.Count == 0)
+        {
+            HasMoreRankings = false;
+            RankingCards.Clear();
+            RankingRows.Clear();
+            RankingsFailureKind = GatewayFailureKind.Connection;
+            RankingsErrorMessage = "加载榜单失败，请检查视频源连接后重试";
+        }
+        catch (Exception)
+        {
+            HasMoreRankings = false;
+        }
+        finally
+        {
+            if (ReferenceEquals(_rankingsCts, cts))
+            {
+                IsLoadingRankings = false;
+                IsLoadingMoreRankings = false;
+                this.RaisePropertyChanged(nameof(RankingsCountText));
+                RaiseRankingsStateProperties();
+            }
+        }
+    }
+
+    private async Task LoadMoreRankingsAsync()
+    {
+        if (IsLoadingRankings || IsLoadingMoreRankings || !HasMoreRankings || SelectedRankingBoard is not { } activeBoard)
+            return;
+
+        IsLoadingMoreRankings = true;
+        var activeCts = _rankingsCts;
+        var activeBoardId = activeBoard.Id;
+        try
+        {
+            var historyMap = _history.GetHistory().ToDictionary(x => x.Drama.SeriesId, x => x.LastEpisodeNo);
+            var batchAdded = 0;
+
+            for (var step = 0; step < 2 && HasMoreRankings && batchAdded < 24; step++)
+            {
+                if (activeCts is { IsCancellationRequested: true } || SelectedRankingBoard?.Id != activeBoardId)
+                    return;
+
+                var nextPage = _rankingsPage + 1;
+                var result = await _catalog.GetRankingsPageAsync(
+                    activeBoardId,
+                    nextPage,
+                    100,
+                    activeCts?.Token ?? CancellationToken.None);
+
+                if (activeCts is { IsCancellationRequested: true } || SelectedRankingBoard?.Id != activeBoardId)
+                    return;
+
+                IsLiveSource = result.IsLiveGateway;
+                if (result.Items.Count == 0)
+                {
+                    HasMoreRankings = false;
+                    break;
+                }
+
+                _rankingsPage = nextPage;
+                HasMoreRankings = result.HasMore;
+                var added = AppendRankingItems(result.Items, historyMap);
+                batchAdded += added;
+                this.RaisePropertyChanged(nameof(RankingsCountText));
+                RaiseRankingsStateProperties();
+                if (added == 0)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception) when (activeCts is { IsCancellationRequested: true })
+        {
+            return;
+        }
+        catch (GatewayException ex) when (ex.ErrorCode == 40001)
+        {
+            HasMoreRankings = false;
+            _toast.ShowError(ex.UserMessage);
+        }
+        catch (GatewayException ex)
+        {
+            _toast.ShowError(ex.UserMessage);
+        }
+        catch (Exception)
+        {
+            _toast.ShowError("加载更多榜单剧目失败，请稍后重试");
+        }
+        finally
+        {
+            if (ReferenceEquals(_rankingsCts, activeCts))
+                IsLoadingMoreRankings = false;
         }
     }
 
@@ -1173,7 +1622,10 @@ public sealed class MainWindowViewModel : ReactiveObject
                 new LoadingRequest("正在校验服务连通性与鉴权..."));
             if (health.IsHealthy)
             {
-                await SelectCategoryAsync(SelectedCategory);
+                _rankingsInitialized = false;
+                await ReloadExploreAsync(SelectedCategory, SelectedSortMode);
+                if (IsRankingsActive)
+                    await ReloadRankingsAsync(refreshBoards: true, boardId: SelectedRankingBoard?.Id);
                 if (!string.IsNullOrWhiteSpace(SearchQuery) || IsSearchActive)
                     await ExecuteSearchAsync();
                 else

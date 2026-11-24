@@ -6,6 +6,16 @@ public interface IDramaCatalogService
 {
     bool IsLastRequestLive { get; }
     Task<CatalogPageResult> GetCatalogPageAsync(DramaCategory category, int page = 1, int limit = 40, CancellationToken ct = default);
+    Task<CatalogPageResult> GetCatalogPageAsync(DramaCategory category, CatalogSortMode sort, int page = 1, int limit = 40, CancellationToken ct = default) =>
+        GetCatalogPageAsync(category, page, limit, ct);
+    Task<CatalogPageResult> GetFeedPageAsync(string? scope = null, int page = 1, int limit = 40, CancellationToken ct = default) =>
+        GetCatalogPageAsync(DramaCategory.All, page, limit, ct);
+    Task<CatalogPageResult> GetRecommendationsPageAsync(DramaCategory genre, int page = 1, int limit = 40, CancellationToken ct = default) =>
+        GetCatalogPageAsync(genre, page, limit, ct);
+    Task<IReadOnlyList<RankingBoardItem>> GetRankingBoardsAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RankingBoardItem>>([new(RankingBoardItem.DefaultBoardId, "热播榜", "每日更新")]);
+    Task<CatalogPageResult> GetRankingsPageAsync(string? board = null, int page = 1, int limit = 40, CancellationToken ct = default) =>
+        GetCatalogPageAsync(DramaCategory.All, page, limit, ct);
     Task<IReadOnlyList<DramaItem>> GetCatalogAsync(DramaCategory category, CancellationToken ct = default);
     Task<IReadOnlyList<DramaItem>> SearchAsync(string query, CancellationToken ct = default);
     Task<IReadOnlyList<EpisodeItem>> GetEpisodesAsync(string seriesId, CancellationToken ct = default);

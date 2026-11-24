@@ -273,6 +273,34 @@
     <Setter Property="Opacity" Value="1" />
   </Style>
 
+  <!-- Ranking Badge -->
+  <Style Selector="Border.rank-badge">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="7,3" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#28FFFFFF" />
+  </Style>
+  <Style Selector="Border.rank-badge.rank-1">
+    <Setter Property="Background" Value="{StaticResource BrandGradientBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="TextElement.Foreground" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="Border.rank-badge.rank-2">
+    <Setter Property="Background" Value="#E6D97706" />
+    <Setter Property="BorderBrush" Value="#44FDE68A" />
+    <Setter Property="TextElement.Foreground" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="Border.rank-badge.rank-3">
+    <Setter Property="Background" Value="#E6B45309" />
+    <Setter Property="BorderBrush" Value="#44FDBA74" />
+    <Setter Property="TextElement.Foreground" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="Border.rank-badge.rank-other">
+    <Setter Property="Background" Value="#CC0F172A" />
+    <Setter Property="BorderBrush" Value="#28FFFFFF" />
+    <Setter Property="TextElement.Foreground" Value="#E2E8F0" />
+  </Style>
+
   <!-- Sleek Video Seek Slider -->
   <Style Selector="Slider.player-seek">
     <Setter Property="MinHeight" Value="18" />

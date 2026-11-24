@@ -11,7 +11,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton(_ => new HttpClient
         {
-            Timeout = TimeSpan.FromSeconds(8)
+            Timeout = TimeSpan.FromSeconds(15)
         });
         services.AddSingleton<IDramaCatalogService, GatewayDramaCatalogService>();
         services.AddSingleton<IMediaStreamProxyService, LocalMediaProxyService>();

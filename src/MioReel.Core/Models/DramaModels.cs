@@ -12,6 +12,28 @@ public enum DramaCategory
 }
 
 /// <summary>
+/// 片库浏览排序/来源模式。
+/// </summary>
+public enum CatalogSortMode
+{
+    Recommend,
+    Hot,
+    AllCatalog
+}
+
+/// <summary>
+/// 官方榜单条目（对应 /api/v1/rankings/boards 返回结构）。
+/// </summary>
+public sealed record RankingBoardItem(
+    string Id,
+    string Name,
+    string Description = "",
+    string Source = "hongguo")
+{
+    public const string DefaultBoardId = "hongguo-app:all:ranklist_hot_sc";
+}
+
+/// <summary>
 /// 剧目条目（对应网关 catalog/search 返回结构，不含预先未知的视频分辨率）。
 /// </summary>
 public sealed record DramaItem(
@@ -174,7 +196,8 @@ public enum GatewayFailureKind
 public sealed record CatalogPageResult(
     IReadOnlyList<DramaItem> Items,
     bool HasMore,
-    bool IsLiveGateway);
+    bool IsLiveGateway,
+    string? Scope = null);
 
 public sealed record GatewayHealthResult(
     bool IsHealthy,
@@ -188,19 +211,22 @@ public sealed class GatewayException : Exception
         int? errorCode = null,
         string? requestId = null,
         Exception? inner = null,
-        GatewayFailureKind failureKind = GatewayFailureKind.GatewayError)
+        GatewayFailureKind failureKind = GatewayFailureKind.GatewayError,
+        int? httpStatusCode = null)
         : base(userMessage, inner)
     {
         UserMessage = userMessage;
         ErrorCode = errorCode;
         RequestId = requestId;
         FailureKind = failureKind;
+        HttpStatusCode = httpStatusCode;
     }
 
     public string UserMessage { get; }
     public int? ErrorCode { get; }
     public string? RequestId { get; }
     public GatewayFailureKind FailureKind { get; }
+    public int? HttpStatusCode { get; }
 }
 
 /// <summary>

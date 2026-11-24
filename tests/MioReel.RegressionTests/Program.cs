@@ -223,6 +223,7 @@ try
     Check(proxy.Prepared.Count == 1 && proxy.Released.Count == 1 && !player.IsOpen, "关闭时取消在途预加载且不激活陈旧媒体");
 
     await CatalogRegressionTests.RunAsync();
+    await DiscoveryRegressionTests.RunAsync();
     await DownloadRegressionTests.RunAsync(root);
     HotkeyRegressionTests.Run(root);
 
